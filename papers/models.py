@@ -153,3 +153,62 @@ class Commentary(models.Model):
     class Meta:
         '''The meta options for this defines the ordering by the created field.'''
         ordering = ['-created',]
+        verbose_name_plural = "Commentaries"
+
+class JournalClubArticle(models.Model):
+    '''This is a brief list of articles discussed in journal club.
+
+    The only required field is the citation.
+    Optional fields include date, DOI and commentary'''
+
+    citation = models.TextField(help_text="Formatted citation, based on Scientific Reports")
+    
+    presentation_date = models.DateField(blank=True, null=True)
+    doi = models.CharField(blank=True, null=True, max_length=50, help_text="Digital Object Identifier", verbose_name="DOI")
+    commentary = models.ForeignKey('Commentary', 
+                                   blank=True, 
+                                   null=True, 
+                                   help_text="Did we write comments on this paper?",
+                                   on_delete=models.SET_NULL)
+
+    def doi_link(self):
+        '''This turns the DOI into a link.'''
+        return 'http://dx.doi.org/%s' % self.doi
+
+    def get_absolute_url(self):
+        '''This turns the DOI into a link.'''
+        return '//dx.doi.org/%s' % self.doi
+
+    class Meta:
+        '''The meta options for this defines the ordering by the created field.'''
+        ordering = ['-presentation_date',]  
+        
+    def __str__(self):
+        '''The string representation is "Commentary on XXX" where XXX is the paper title'''
+        return "Journal club article: %s" %self.citation     
+
+class AuthorContributions(models.Model):
+    '''This is an ontology that describes the actual contribution of an author.
+    
+    This is an empty dataset but will be populated by the CRediT ontology types and images (see http://dictionary.casrai.org/Contributor_Roles/ for the ontology)
+    Badge images need to be added manually'''
+    
+    contribution = models.CharField(help_text='Short name of the contirbution',blank=True, null=True, max_length=100)
+    url = models.URLField(help_text='URL for the ontology', blank=True, null=True)
+    image = models.ImageField(
+        upload_to='contributor-badges', 
+        help_text="Badge for this contribution",
+        blank=True,
+        null=True)
+    image_url = models.URLField(help_text="URL for the badge", blank=True, null=True)
+    description = models.TextField(
+        help_text="Details on what exactly is meant by this contribution",
+        blank=True,
+        null=True)
+        
+    def __str__(self):
+        '''The string representation is the contribution'''
+        return self.contribution
+    
+    class Meta:
+        verbose_name_plural = "Author Contributions"
