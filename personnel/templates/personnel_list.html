@@ -3,21 +3,36 @@
 
 {% endblock %}
 
-{% block title %}<title>Members of the {{ lab_name }}</title>{% endblock %}
+{% block title %}<title>{% if personnel_type == 'alumni' %}Former {% endif %}Members of the Bridges Lab</title>{% endblock %}
 
 {% block header %}
-<h1>Members of the {{ lab_name }}</h1>
+<h1 class="text-center display-4">{% if personnel_type == 'alumni' %}Former {% endif %}Members of the Bridges Lab</h1>
 {% endblock %}
 
 {% block content %}
-<article class="container append-2 prepend-2 span-20">
+<article itemscope itemtype="http://schema.org/Organization">
 
+{% if personnel_type == 'current' %}
 {% include "job_posting_snippet.html" %}
-
+{% endif %}
+<div class="row">
 {% for person in personnel %}
-<section>
+ 	<div class="col-sm-4" property="members" typeof="http://schema.org/Person" id="{{ person|slugify|lower }}">
+    	<div class="card text-center">
 {% include 'personnel_snippet.html' %}
-</section>
+		</div>
+	</div>
 {% endfor %}
-{% endblock %}
+</div>
+
+{% if personnel_type == 'current' %}
+<p>To see previous lab members see <a href="{% url 'laboratory-alumni' %}">lab alumni list</a>.</p>
+{% endif %}
+
+{% if personnel_type == 'alumni' %}
+<p>To see current lab members see <a href="{% url 'laboratory-personnel' %}">lab members list</a>.</p>
+{% endif %}
+
 </article>
+{% endblock %}
+

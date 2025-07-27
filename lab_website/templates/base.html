@@ -1,19 +1,21 @@
 <!DOCTYPE html>
-<html lang="en-us">
+<html lang="en-us" prefix="op: http://media.facebook.com/op#">
 <head>
-<meta charset="utf-8" />
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- Latest compiled and minified CSS -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-LN+7fdVzj6u52u30Kp6M/trliBMCMKTyK833zpbD+pXdCLuTusPj697FH4R/5mcr" crossorigin="anonymous">
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js" integrity="sha384-ndDqU0Gzau9qJ1lfW4pNLlhNTkCfHzAVBReH9diLvGRem5+R9g2FzA8ZGN954O5Q" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+<!-- Custom css generated via sass -->
+<link href="{{ STATIC_URL }}css/custom.css" rel="stylesheet">
+
+<link rel="shortcut icon" type="image/png" href="https://umich.edu/favicon.ico">
 
 <meta property="fb:app_id" content="{{ fb_app_id }}" />
 <meta property="fb:admins" content="{{ fb_admins }}" />
 
-<link rel="stylesheet" href="{{STATIC_URL}}css/screen.css" type="text/css" media="screen, projection">
-<link rel="stylesheet" href="{{STATIC_URL}}css/print.css" type="text/css" media="print"> 
-<!--[if lt IE 8]>
-  <link rel="stylesheet" href="css/blueprint/ie.css" type="text/css" media="screen, projection">
-<![endif]-->
-<link rel="stylesheet" href="{{STATIC_URL}}css/custom.css" type="text/css" media="screen"> 
-<link rel="publisher" href="https://plus.google.com/{{ google_plus }}">
-{% include "jquery_script.html" %}
 {% block scripts %}
 {% endblock %}
 
@@ -21,21 +23,38 @@
 </head>
 
 <body class="container" itemscope itemtype="http://schema.org/WebPage">
-<span itemprop="about" itemscope itemtype="http://schema.org/Organization">
-<meta itemprop ="url"  content="http://{{ request.get_host }}"/>
-<meta itemprop ="name" content="{{ lab_name  }}"/>
+{% include "facebook_api_sdk_script.html" %}
+<span itemprop = "about" itemscope itemtype="http://schema.org/Organization">
+<meta itemprop = "url"  content="http://bridgeslab.sph.umich.edu"/>
+<meta itemprop = "name" content="{{ lab_name  }}"/>
 </span>
-<header class="span-24">
+<header>
+
 {% block navbar %}
-<nav class="span-24 container" id="navbar">
-<ul id="navbar-items">
-<li  itemprop="relatedLink" itemscope itemtype="http://schema.org/AboutPage" class="span-4 colborder first"><a itemprop="url" href="{% url 'laboratory-personnel' %} "><span itemprop="name">People</span></a></li>
-<li itemprop="relatedLink" itemscope itemtype="http://schema.org/AboutPage" class="span-4 colborder"><a itemprop="url" href="{% url 'project-list' %}"><span itemprop="name">Projects</span></a></li>
-<li itemprop="relatedLink" itemscope itemtype="http://schema.org/CollectionPage" class="span-4 colborder"><a itemprop="url" href="{% url 'laboratory-papers' %}"><span itemprop="name">Papers</span></a></li>
-<li itemprop="relatedLink" itemscope itemtype="http://schema.org/AboutPage" class="span-4 colborder"><a itemprop="url" href="{% url 'location' %}"><span itemprop="name">Location</span></a></li>
-<li itemprop="relatedLink" itemscope itemtype="http://schema.org/ContactPage" class="span-4 last"><a itemprop="url" href="{% url 'contact-info' %}"><span itemprop="name">Contact</span></a></li>
-</ul>
+<nav class="navbar navbar-expand-lg navbar-um">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="{% url 'home' %}">{{ lab_name }}</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+        <li class="nav-item">
+          <a class="nav-link" href="{% url 'laboratory-personnel' %}">Our Team</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link"href="{% url 'project-list' %}">Projects</a>
+        </li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'laboratory-papers' %}">Papers</a></li>
+            <li class="nav-item"><a class="nav-link" href="http://bridgeslab.sph.umich.edu/protocols">Protocols</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'post-list' %}">Posts</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'contact-info' %}">Contact Us</a></li>
+          </ul>
+      </ul>
+    </div>
+  </div>
 </nav>
+
 <hr/>
 {% block sidebar-insertion %}
 {% endblock %}
@@ -45,7 +64,7 @@
 {% endblock %}
 
 {% if messages %}
-<div class="messages">
+<div class="container-fluid">
     {% for message in messages %}
     <p{% if message.tags %} class="{{ message.tags }}"{% endif %}>{{ message }}</p>
     {% endfor %}
@@ -57,13 +76,14 @@
 {% endblock %}
 
 
-<div id="content" class="span-14">
+<div id="content" class="container-fluid">
 {% block content %}
 {% endblock %}
 </div>
 <footer>
 {% block footer %}
 {% endblock %}
+
 </footer>
 {% include 'analytics_tracking.html'%}
 

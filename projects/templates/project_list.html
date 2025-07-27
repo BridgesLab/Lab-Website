@@ -9,18 +9,19 @@
 {% endblock %}
 
 {% block header %}
-<h1>Current Projects in the Lab</h1>
+<h1 class="text-center display-4">Current Projects in the Lab</h1>
 {% endblock %}
 
+
 {% block content %}
-<article id="projects" class="container append-2 prepend-2 span-20">
-{% for project in project_list %}
-<section id="{{ project.title_slug }}" class="append-2 prepend-2 span-16">
-<h2>
-<a class="large plain-link" href="{{ project.get_absolute_url }}">{{ project }}</a>
-</h2>
-<p>{{ project.summary |safe}}</p>
-</section>
-{% endfor %}
-</article>
+  <article id="projects" class="container row">
+      {% for project in project_list %}
+      <section id="{{ project.title_slug }}" class="col-md-6 col-xs-12">
+        <h2 class='text-center display-6'>
+          <a href="{{ project.get_absolute_url }}" class='text-decoration-none text-dark'>{{ project }}</a>
+        </h2>
+       <p>{{ project.summary_intro | first |safe}}</p>
+      </section>
+       {% endfor %}
+  </article>
 {% endblock content %}

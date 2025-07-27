@@ -7,13 +7,23 @@ from django.views.generic.detail import DetailView
 from django.views.generic.list import ListView
 from django.template import RequestContext
 from django.views.generic.edit import CreateView, UpdateView, DeleteView
-from django.core.urlresolvers import reverse_lazy
+from django.urls import reverse_lazy
+from django.db.models import Q
 
-from braces.views import LoginRequiredMixin, PermissionRequiredMixin
+from django.contrib.auth.mixins import PermissionRequiredMixin
 
-from papers.models import Publication, Commentary
+from rest_framework import viewsets, status
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from rest_framework.filters import SearchFilter, OrderingFilter
+from django_filters.rest_framework import DjangoFilterBackend
+
+from .serializers import PublicationSerializer, PublicationListSerializer
+from .filters import PublicationFilter
+
+from papers.models import Publication, Commentary, JournalClubArticle
 from papers.context_processors import api_keys
-from papers.forms import PublicationForm
+from papers.forms import PublicationForm, PublicationEditForm
 
 class LaboratoryPaperList(ListView):
     '''This class generates the view for laboratory-papers located at **/papers**.
@@ -69,7 +79,7 @@ class PaperUpdate(PermissionRequiredMixin, UpdateView):
     
     permission_required = 'papers.update_publication'
     model = Publication
-    form_class = PublicationForm
+    form_class = PublicationEditForm
     slug_field = "title_slug"
     slug_url_kwarg = "title_slug"
     template_name = 'publication_form.html' 
@@ -94,6 +104,18 @@ class CommentaryList(ListView):
     model = Commentary
     template_name = "commentary-list.html"
 
+    def get_context_data(self, **kwargs):
+        context = super(CommentaryList, self).get_context_data(**kwargs)
+        context['journal_article_list'] = JournalClubArticle.objects.all()[:10]
+        return context
+        
+class JournalClubList(ListView):
+    '''This class generates the view for journal club articles located at **/papers/journal-club**.
+    '''
+    model = JournalClubArticle
+    template_name = "jc-list.html"   
+    context_object_name = 'journal_club_list'  
+
 class CommentaryDetail(DetailView):
     '''This class generates the view for commentary-detail located at **/papers/commentary/<pk>**.
     '''
@@ -107,6 +129,7 @@ class CommentaryCreate(PermissionRequiredMixin, CreateView):
     
     permission_required = 'papers.create_commentary'
     model = Commentary
+    fields = "__all__"
     template_name = "commentary-form.html"
 
 class CommentaryUpdate(PermissionRequiredMixin, UpdateView):
@@ -116,6 +139,7 @@ class CommentaryUpdate(PermissionRequiredMixin, UpdateView):
     
     permission_required = 'papers.update_commentary'
     model = Commentary
+    fields = "__all__"
     template_name = 'commentary-form.html' 
     
 class CommentaryDelete(PermissionRequiredMixin, DeleteView):
@@ -128,3 +152,105 @@ class CommentaryDelete(PermissionRequiredMixin, DeleteView):
     template_name = 'confirm_delete.html'
     template_object_name = 'object'
     success_url = reverse_lazy('commentary-list') 
+
+class PublicationViewSet(viewsets.ReadOnlyModelViewSet):
+    """
+    ViewSet for Publication model providing read-only API access.
+    
+    Provides endpoints for:
+    - GET /api/v2/publications/ - List all publications
+    - GET /api/v2/publications/{id}/ - Retrieve single publication
+    - GET /api/v2/publications/set/{ids}/ - Retrieve multiple publications by IDs
+    
+    Supports filtering by:
+    - year: Exact year match
+    - type: Publication type (exact or contains)
+    - laboratory_paper: Boolean filter
+    - search: Full-text search across title, abstract, journal
+    
+    Supports ordering by:
+    - year, title, journal, date_added, date_last_modified
+    
+    Default ordering: -date_added (newest first)
+    """
+    
+    queryset = Publication.objects.all()
+    serializer_class = PublicationSerializer
+    filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
+    filterset_class = PublicationFilter
+    search_fields = ['title', 'abstract', 'journal']
+    ordering_fields = ['year', 'title', 'journal', 'date_added', 'date_last_modified']
+    ordering = ['-date_added']
+    
+    def get_serializer_class(self):
+        """
+        Return appropriate serializer class based on action.
+        
+        Uses PublicationListSerializer for list view to optimize performance
+        by excluding large text fields like abstract.
+        """
+        if self.action == 'list':
+            return PublicationListSerializer
+        return PublicationSerializer
+    
+    @action(detail=False, methods=['get'], url_path='set/(?P<ids>[^/]+)')
+    def get_set(self, request, ids=None):
+        """
+        Retrieve multiple publications by their IDs.
+        
+        Args:
+            ids: Comma-separated list of publication IDs
+            
+        Returns:
+            List of publications matching the provided IDs
+            
+        Example:
+            GET /api/v1/publications/set/1,3,5/
+        """
+        try:
+            id_list = [int(id.strip()) for id in ids.split(',') if id.strip()]
+        except ValueError:
+            return Response(
+                {'error': 'Invalid ID format. Use comma-separated integers.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        publications = self.get_queryset().filter(id__in=id_list)
+        serializer = self.get_serializer(publications, many=True)
+        
+        return Response({
+            'count': len(serializer.data),
+            'results': serializer.data
+        })
+    
+    @action(detail=False, methods=['get'])
+    def laboratory_papers(self, request):
+        """
+        Retrieve all laboratory papers.
+        
+        Returns:
+            List of publications where laboratory_paper=True
+        """
+        publications = self.get_queryset().filter(laboratory_paper=True)
+        serializer = self.get_serializer(publications, many=True)
+        
+        return Response({
+            'count': len(serializer.data),
+            'results': serializer.data
+        })
+    
+    @action(detail=False, methods=['get'])
+    def interesting_papers(self, request):
+        """
+        Retrieve all interesting papers.
+        
+        Returns:
+            List of publications where interesting_paper=True
+        """
+        publications = self.get_queryset().filter(interesting_paper=True)
+        serializer = self.get_serializer(publications, many=True)
+        
+        return Response({
+            'count': len(serializer.data),
+            'results': serializer.data
+        })
